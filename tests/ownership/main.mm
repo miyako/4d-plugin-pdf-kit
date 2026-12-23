@@ -600,7 +600,11 @@ int main(int argc, char** argv) {
               Text(PA_GetStringInArray(keys, 1).fString) == text(@"PDF_TITLE") &&
               Text(PA_GetStringInArray(vals, 1).fString) == text(value),
               "dispatcher attributes exact array content");
+        auto original = h;
         dispatch(10, {&h, &keys, &vals});
+        // The original handle belongs to 4D: the plug-in must leave it alone.
+        require(h != original && handles.count(original));
+        PA_DisposeHandle(original); // 4D
         check([[observedAttributes objectForKey:PDFDocumentTitleAttribute] isEqualToString:value],
               "dispatcher borrowed input consumers preserve attributes");
         PA_ClearVariable(&keys); PA_ClearVariable(&vals);
@@ -620,11 +624,15 @@ int main(int argc, char** argv) {
     }
     for (int cmd : {3, 4, 5, 6}) {
         auto h = blob("PDF"), inserted = blob("PDF");
+        auto original = h;
         int page = 1, other = cmd == 3 ? 90 : 2;
         if (cmd == 3) dispatch(cmd, {&h, &page, &other});
         if (cmd == 4) dispatch(cmd, {&h, &page});
         if (cmd == 5) dispatch(cmd, {&h, &page, &other});
         if (cmd == 6) dispatch(cmd, {&h, &page, &inserted});
+        // The original handle belongs to 4D: the plug-in must leave it alone.
+        require(h != original && handles.count(original));
+        PA_DisposeHandle(original); // 4D
         check(PA_GetHandleSize(h) == 3 && memcmp(PA_LockHandle(h), "OUT", 3) == 0,
               "dispatcher modifying command exact blob output");
         PA_UnlockHandle(h);
